@@ -159,7 +159,11 @@ const horarios = d => { const f = FUNCIONAMENTO[new Date(d + "T12:00").getDay()]
 const SERVICOS = [["Jogo de búzios","Consulta aos búzios para orientar seus caminhos e decisões."],["Trabalhos espirituais","Trabalhos definidos com Pai Matheus Sallun conforme cada caso, após a consulta."]];
 const $ = i => document.getElementById(i);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+// Prefixo de todas as mensagens: mostra que o contato veio do site
+const PREFIXO = "Olá, Pai Matheus Sallun! Tudo bem?\nConheci seu trabalho por meio do site https://paimatheussallun.egrig.com.br/";
+const comPrefixo = m => m.startsWith(PREFIXO) ? m : PREFIXO + "\n\n" + m;
 function link(a, msg, note) {
+  msg = comPrefixo(msg);
   if (/^\d{12,13}$/.test(WHATSAPP)) { a.href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(msg); a.hidden = false; note.textContent = "O envio só acontece quando você tocar em enviar no WhatsApp."; }
   else { a.hidden = true; note.textContent = "Demonstração: o número de WhatsApp ainda não foi configurado."; }
 }
@@ -213,7 +217,7 @@ function agendaUrl(nome, servico, data, hora, modo) {
   return "https://calendar.google.com/calendar/render?" + new URLSearchParams({ action: "TEMPLATE", text: "Consulta: " + nome + " (" + servico + ")",
     dates: dia + "T" + pad(h) + "0000/" + dia + "T" + pad(h + 1) + "0000", ctz: "America/Bahia", details: "Formato: " + modo, location: modo === "Online" ? "Online" : ENDERECO });
 }
-const SAUDACAO = "Olá Pai Matheus Sallun, como vai? Vim através do site agendar uma consulta com o Senhor. Qual a sua disponibilidade de horários?";
+const SAUDACAO = "Gostaria de agendar uma consulta com o senhor.";
 let message = "";
 $("form").addEventListener("input", () => $("out").hidden = true);
 $("form").addEventListener("submit", e => {
@@ -227,18 +231,19 @@ $("form").addEventListener("submit", e => {
   $("err").textContent = erro; $("err").hidden = !erro; $("out").hidden = !!erro;
   if (erro) return;
   message = [SAUDACAO, "", "Minha preferência:", "Nome: " + nome, "Atendimento: " + $("servico").value, "Data: " + data.split("-").reverse().join("/") + " às " + hora, "Formato: " + $("modo").value, $("obs").value.trim() && "Observação: " + $("obs").value.trim()].filter(x => x !== false && x !== undefined).filter((x, i) => x !== "" || i === 1).join("\n");
+  message = comPrefixo(message);
   try { localStorage.setItem("ultimoPedido", $("servico").value + " em " + br(data) + " às " + hora + " (aguarda confirmação da casa)"); } catch {}
   showLast(); $("result").textContent = message;
   message += "\n\nPara a casa, após confirmar, salvar na Google Agenda:\n" + agendaUrl(nome, $("servico").value, data, hora, $("modo").value);
   link($("send"), message, $("note"));
 });
 $("copy").onclick = async () => { try { await navigator.clipboard.writeText(message); $("copy").textContent = "Mensagem copiada"; } catch { $("copy").textContent = "Selecione o texto para copiar"; } };
-[["Agendar uma consulta","Olá Pai Matheus Sallun, como vai? Vim através do site agendar uma consulta com o Senhor. Qual a sua disponibilidade de horários?"],["Saber valores","Olá! Gostaria de saber os valores dos atendimentos."],["Atendimento online","Olá! Como funciona o atendimento online?"],["Como devo me vestir?","Olá! Como devo me vestir para o atendimento?"],["Endereço e horários","Olá! Qual é o endereço e o horário de atendimento?"]].forEach(([t, m]) => {
+[["Agendar uma consulta","Gostaria de agendar uma consulta com o senhor. Qual a sua disponibilidade de horários?"],["Saber valores","Gostaria de saber os valores dos atendimentos."],["Atendimento online","Como funciona o atendimento online?"],["Como devo me vestir?","Como devo me vestir para o atendimento?"],["Endereço e horários","Qual é o endereço e o horário de atendimento?"]].forEach(([t, m]) => {
   const b = el("button", t, "btn"); b.type = "button";
-  b.onclick = () => { $("preview").textContent = m; $("answer").hidden = false; link($("go"), m, $("chatNote")); };
+  b.onclick = () => { $("preview").textContent = comPrefixo(m); $("answer").hidden = false; link($("go"), m, $("chatNote")); $("chat").scrollTop = 0; };
   $("opts").append(b);
 });
-$("free").oninput = () => { const m = $("free").value.trim() || MSG_PADRAO; $("answer").hidden = false; $("preview").textContent = m; if (m) link($("go"), m, $("chatNote")); };
+$("free").oninput = () => { const m = $("free").value.trim() || MSG_PADRAO; $("answer").hidden = false; $("preview").textContent = comPrefixo(m); if (m) link($("go"), m, $("chatNote")); };
 const nav = document.querySelector("nav");
 const menu = open => { nav.classList.toggle("open", open); $("menu").setAttribute("aria-expanded", open); };
 $("menu").onclick = () => menu(!nav.classList.contains("open"));
